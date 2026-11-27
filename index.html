@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FitTrack ID">
+    <title>FitTrack ID — Timer & Repetisi Olahraga</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+                    },
+                    colors: {
+                        brand: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Dynamic Inline App Icon & PWA Manifest Setup -->
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="">
+    <link id="pwa-manifest" rel="manifest" href="">
+
+    <style>
+        /* Optimasi sentuhan mobile dan mencegah efek pantulan berlebih */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500 selection:text-zinc-950">
+
+    <!-- Header Aplikasi -->
+    <header class="sticky top-0 z-30 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <!-- Ikon Barbel / Timer -->
+                    <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">FitTrack <span class="text-emerald-400">ID</span></h1>
+                    <p class="text-[11px] text-zinc-400 leading-tight">Timer Akurat & Catatan Repetisi</p>
+                </div>
+            </div>
+
+            <!-- Tombol Panduan Install HP -->
+            <button onclick="openInstallModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-emerald-400 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span>Pasang di HP</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-28">
+        
+        <!-- TAB 1: LATIHAN AKTIF (TIMER & REPETISI) -->
+        <section id="tab-workout" class="space-y-5">
+            
+            <!-- Kartu Stopwatch Utama -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-b from-zinc-900 to-zinc-900/70 border border-zinc-800 p-5 shadow-xl">
+                <!-- Indikator Status Timer -->
+                <div class="flex items-center justify-between mb-3">
+                    <div id="status-badge" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-800/90 border border-zinc-700/60 text-xs font-medium text-zinc-400">
+                        <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                        <span id="status-text">Siap Latihan</span>
+                    </div>
+
+                    <!-- Toggle Layar Tetap Menyala (Wake Lock API) -->
+                    <button id="wakelock-btn" onclick="toggleWakeLock()" title="Jaga agar layar tidak mati otomatis" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 text-xs font-medium text-zinc-300 transition">
+                        <svg id="wakelock-icon" class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <span id="wakelock-label">Layar Auto</span>
+                    </button>
+                </div>
+
+                <!-- Tampilan Waktu Besar (HH:MM:SS) -->
+                <div class="text-center my-4">
+                    <div id="timer-display" class="font-mono text-5xl sm:text-6xl font-bold tracking-tight text-white tabular-nums select-none">
+                        00:00:00
+                    </div>
+                    <p class="text-[11px] text-zinc-400 mt-2 flex items-center justify-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                        <span>Waktu tetap berjalan akurat meski layar HP mati/terkunci</span>
+                    </p>
+                </div>
+
+                <!-- Tombol Kontrol Timer -->
+                <div class="grid grid-cols-2 gap-3 mt-5">
+                    <!-- Tombol Mulai / Jeda / Lanjutkan -->
+                    <button id="btn-start-pause" onclick="toggleTimer()" class="col-span-2 sm:col-span-1 py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition">
+                        <svg id="icon-start-pause" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <span id="text-start-pause">Mulai Latihan</span>
+                    </button>
+
+                    <!-- Tombol Selesai & Simpan -->
+                    <button id="btn-finish" onclick="confirmFinishSession()" class="col-span-2 sm:col-span-1 py-3.5 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-[0.98] text-white font-semibold text-sm sm:text-base border border-zinc-700 flex items-center justify-center gap-2 transition">
+                        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Selesai & Simpan</span>
+                    </button>
+                </div>
+
+                <!-- Tombol Reset Kecil jika sesi berjalan -->
+                <div id="reset-container" class="hidden mt-3 text-center">
+                    <button onclick="confirmResetSession()" class="text-xs text-zinc-500 hover:text-rose-400 underline underline-offset-4 py-1 px-2 transition">
+                        Batalkan & Reset Sesi Ini
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bagian Penghitung Repetisi Gerakan -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Repetisi Gerakan</h2>
+                        <p class="text-xs text-zinc-400">Ketuk tombol + setiap selesai melakukan repetisi</p>
+                    </div>
+                    <span id="total-reps-badge" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                        Total: 0 Rep
+                    </span>
+                </div>
+
+                <!-- Pilihan Cepat Tambah Gerakan -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                    <span class="text-xs text-zinc-500 shrink-0">Cepat:</span>
+                    <button onclick="quickAddExercise('Push-up')" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition active:scale-95">+ Push-up</button>
+                    <button onclick="quickAddExercise('Pull-up')" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition active:scale-95">+ Pull-up</button>
+                    <button onclick="quickAddExercise('Squat')" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition active:scale-95">+ Squat</button>
+                    <button onclick="quickAddExercise('Sit-up')" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition active:scale-95">+ Sit-up</button>
+                    <button onclick="quickAddExercise('Plank (Detik)')" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition active:scale-95">+ Plank</button>
+                </div>
+
+                <!-- Input Gerakan Kustom -->
+                <form onsubmit="handleAddCustomExercise(event)" class="flex gap-2">
+                    <input type="text" id="custom-exercise-input" placeholder="Ketik nama gerakan lain (misal: Lunges)..." class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:outline-none rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500 transition">
+                    <button type="submit" class="px-4 py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-semibold text-emerald-400 shrink-0 active:scale-95 transition">
+                        + Tambah
+                    </button>
+                </form>
+
+                <!-- Daftar Gerakan Aktif -->
+                <div id="exercise-list" class="space-y-3 pt-1">
+                    <!-- Item gerakan dirender lewat JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: RIWAYAT LATIHAN & CATATAN HARI SEBELUMNYA -->
+        <section id="tab-history" class="hidden space-y-5">
+            
+            <!-- Ringkasan Statistik Hari Sebelumnya & Keseluruhan -->
+            <div class="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Ringkasan Progres</h2>
+                        <p class="text-xs text-zinc-400">Akumulasi repetisi dari seluruh sesi tersimpan</p>
+                    </div>
+                    <button onclick="exportHistoryJSON()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition active:scale-95">
+                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Cadangkan</span>
+                    </button>
+                </div>
+
+                <!-- Grid Kartu Statistik Singkat -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80">
+                        <p class="text-xs text-zinc-400">Total Sesi Latihan</p>
+                        <p id="stat-total-sessions" class="text-2xl font-extrabold text-white mt-0.5 tabular-nums">0</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80">
+                        <p class="text-xs text-zinc-400">Total Waktu Olahraga</p>
+                        <p id="stat-total-duration" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5 tabular-nums">0m</p>
+                    </div>
+                </div>
+
+                <!-- Rekap Per Gerakan (Memudahkan melihat catatan hari-hari sebelumnya) -->
+                <div>
+                    <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Total Repetisi Per Gerakan</p>
+                    <div id="exercise-summary-pills" class="flex flex-wrap gap-2">
+                        <span class="text-xs text-zinc-500 italic">Belum ada data latihan tersimpan.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Log Latihan Dikelompokkan Berdasarkan Tanggal -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold text-white">Catatan Harian</h3>
+                    <span id="history-count-label" class="text-xs text-zinc-400">0 catatan</span>
+                </div>
+
+                <div id="history-list" class="space-y-5">
+                    <!-- Riwayat harian dirender lewat JavaScript -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Navigasi Bawah (Bottom Bar Ramah Ibu Jari) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/90 backdrop-blur-lg border-t border-zinc-800/90 px-4 py-2 pb-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-2 gap-2">
+            <button id="nav-workout" onclick="switchTab('workout')" class="flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-emerald-500/15 text-emerald-400 font-semibold transition">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-xs">Latihan Aktif</span>
+            </button>
+
+            <button id="nav-history" onclick="switchTab('history')" class="flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-zinc-400 hover:text-zinc-200 font-medium transition relative">
+                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+                <span class="text-xs">Riwayat Latihan</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL KONFIRMASI KUSTOM (Pengganti alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-3xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl space-y-4 transform transition-all">
+            <h3 id="modal-title" class="text-lg font-bold text-white">Konfirmasi</h3>
+            <p id="modal-message" class="text-sm text-zinc-300 leading-relaxed">Apakah Anda yakin?</p>
+            <div id="modal-summary-box" class="hidden p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 space-y-1"></div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeCustomModal()" class="flex-1 py-3 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-sm font-semibold text-zinc-300 transition">
+                    Batal
+                </button>
+                <button id="modal-confirm-btn" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-sm font-bold text-zinc-950 transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN INSTALL DI IPHONE & ANDROID -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl space-y-5 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Pasang Aplikasi di HP</h3>
+                <button onclick="closeInstallModal()" class="p-1.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-zinc-400 leading-relaxed">
+                Aplikasi ini dirancang sebagai <strong class="text-zinc-200">Progressive Web App (PWA)</strong> sehingga bisa dipasang di layar utama HP Anda tanpa perlu mengunduh lewat App Store atau Play Store.
+            </p>
+
+            <!-- Panduan iPhone (iOS Safari) -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2">
+                <div class="flex items-center gap-2 text-sm font-bold text-white">
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-xs text-emerald-400">iPhone / iPad</span>
+                    <span>Menggunakan Safari</span>
+                </div>
+                <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                    <li>Buka halaman ini menggunakan browser <strong>Safari</strong>.</li>
+                    <li>Ketuk ikon <strong>Bagikan (Share)</strong> berbentuk kotak dengan panah ke atas di bagian bawah layar.</li>
+                    <li>Gulir ke bawah dan pilih <strong>"Tambah ke Layar Utama" (Add to Home Screen)</strong>.</li>
+                    <li>Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas.</li>
+                </ol>
+            </div>
+
+            <!-- Panduan Android (Chrome) -->
+            <div class="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2">
+                <div class="flex items-center gap-2 text-sm font-bold text-white">
+                    <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-xs text-emerald-400">Android</span>
+                    <span>Menggunakan Google Chrome</span>
+                </div>
+                <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                    <li>Buka halaman ini menggunakan <strong>Google Chrome</strong>.</li>
+                    <li>Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas browser.</li>
+                    <li>Pilih <strong>"Tambahkan ke Layar Utama"</strong> atau <strong>"Instal Aplikasi"</strong>.</li>
+                    <li>Konfirmasi dengan menekan <strong>Instal / Tambah</strong>.</li>
+                </ol>
+            </div>
+
+            <!-- Penjelasan Sistem Timer Layar Mati -->
+            <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 leading-relaxed">
+                <strong>Catatan Timer Layar Mati:</strong> Saat Anda menekan <em>Mulai Latihan</em>, aplikasi mencatat waktu mulai berdasarkan jam sistem perangkat. Jadi ketika layar HP dikunci atau aplikasi ditutup sementara, durasi tetap dihitung secara akurat begitu layar dibuka kembali.
+            </div>
+
+            <button onclick="closeInstallModal()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI SINGKAT -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="px-4 py-2.5 rounded-2xl bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white shadow-xl flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toast-message">Notifikasi</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INISIALISASI IKON PWA & MANIFEST DINAMIS (AGAR BISA DI-INSTALL DI HP)
+        // =========================================================================
+        function setupDynamicPWA() {
+            try {
+                // Membuat ikon SVG menjadi PNG data URL untuk Apple Touch Icon & Manifest
+                const svgIcon = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+                    <rect width="512" height="512" rx="112" fill="#09090b"/>
+                    <circle cx="256" cy="256" r="170" fill="none" stroke="#10b981" stroke-width="32"/>
+                    <path d="M256 150v112l76 46" fill="none" stroke="#34d399" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`;
+                const encodedSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+                document.getElementById('apple-touch-icon').href = encodedSvg;
+
+                const manifest = {
+                    name: "FitTrack ID - Pengukur Waktu & Repetisi Olahraga",
+                    short_name: "FitTrack ID",
+                    start_url: ".",
+                    display: "standalone",
+                    background_color: "#09090b",
+                    theme_color: "#09090b",
+                    description: "Aplikasi pencatat durasi olahraga dan repetisi gerakan harian.",
+                    icons: [
+                        {
+                            src: encodedSvg,
+                            sizes: "512x512",
+                            type: "image/svg+xml",
+                            purpose: "any maskable"
+                        }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
+            } catch (err) {
+                console.warn("PWA manifest setup skipped:", err);
+            }
+        }
+
+        // =========================================================================
+        // 2. MANAJEMEN STATE & PENYIMPANAN LOKAL (LOCALSTORAGE)
+        // =========================================================================
+        const STORAGE_KEYS = {
+            ACTIVE_SESSION: 'fittrack_active_session_v1',
+            HISTORY: 'fittrack_workout_history_v1'
+        };
+
+        // State latihan yang sedang aktif
+        // Menggunakan timestamp (startTime) + accumulatedMs agar tetap akurat saat layar HP mati!
+        let activeState = {
+            isRunning: false,
+            startTime: null,        // Timestamp (ms) saat tombol Mulai/Lanjutkan ditekan
+            accumulatedMs: 0,       // Total waktu (ms) yang sudah terkumpul sebelum jeda terakhir
+            exercises: [
+                { id: 'ex-1', name: 'Push-up', reps: 0 },
+                { id: 'ex-2', name: 'Pull-up', reps: 0 }
+            ]
+        };
+
+        let workoutHistory = [];
+        let timerInterval = null;
+        let wakeLockSentinel = null;
+        let isWakeLockDesired = false;
+
+        // Memuat data dari localStorage saat aplikasi dibuka
+        function loadState() {
+            try {
+                const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+                if (savedActive) {
+                    const parsed = JSON.parse(savedActive);
+                    activeState = {
+                        isRunning: Boolean(parsed.isRunning),
+                        startTime: parsed.startTime || null,
+                        accumulatedMs: Number(parsed.accumulatedMs) || 0,
+                        exercises: Array.isArray(parsed.exercises) ? parsed.exercises : []
+                    };
+                }
+
+                const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+                if (savedHistory) {
+                    workoutHistory = JSON.parse(savedHistory) || [];
+                }
+            } catch (e) {
+                console.error("Gagal memuat data dari penyimpanan lokal:", e);
+            }
+        }
+
+        // Menyimpan state sesi aktif ke localStorage
+        function saveActiveState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeState));
+            } catch (e) {
+                console.error("Gagal menyimpan sesi aktif:", e);
+            }
+        }
+
+        // Menyimpan riwayat latihan ke localStorage
+        function saveHistoryState() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(workoutHistory));
+            } catch (e) {
+                console.error("Gagal menyimpan riwayat:", e);
+            }
+        }
+
+        // =========================================================================
+        // 3. LOGIKA TIMER AKURAT BERBASIS TIMESTAMP (TAHAN LAYAR MATI / BACKGROUND)
+        // =========================================================================
+        function getCurrentElapsedMs() {
+            if (activeState.isRunning && activeState.startTime) {
+                return activeState.accumulatedMs + (Date.now() - activeState.startTime);
+            }
+            return activeState.accumulatedMs;
+        }
+
+        function formatDurationHHMMSS(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            const pad = (num) => String(num).padStart(2, '0');
+            return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+        }
+
+        function formatDurationReadable(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            if (hours > 0) {
+                return `${hours}j ${minutes}m ${seconds}d`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${seconds}d`;
+            } else {
+                return `${seconds} detik`;
+            }
+        }
+
+        function updateTimerDisplay() {
+            const elapsedMs = getCurrentElapsedMs();
+            document.getElementById('timer-display').textContent = formatDurationHHMMSS(elapsedMs);
+        }
+
+        function startTimerLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            // Update setiap 250ms agar perpindahan detik terasa responsif saat layar menyala kembali
+            timerInterval = setInterval(updateTimerDisplay, 250);
+            updateTimerDisplay();
+        }
+
+        function stopTimerLoop() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            updateTimerDisplay();
+        }
+
+        function toggleTimer() {
+            if (activeState.isRunning) {
+                // JEDA (PAUSE): Simpan akumulasi waktu hingga detik ini
+                activeState.accumulatedMs = getCurrentElapsedMs();
+                activeState.isRunning = false;
+                activeState.startTime = null;
+                stopTimerLoop();
+                showToast("Latihan dijeda");
+            } else {
+                // MULAI / LANJUTKAN: Catat timestamp saat ini
+                activeState.startTime = Date.now();
+                activeState.isRunning = true;
+                startTimerLoop();
+                showToast("Timer berjalan!");
+            }
+            saveActiveState();
+            updateTimerControlsUI();
+        }
+
+        function updateTimerControlsUI() {
+            const btnStartPause = document.getElementById('btn-start-pause');
+            const textStartPause = document.getElementById('text-start-pause');
+            const iconStartPause = document.getElementById('icon-start-pause');
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            const statusBadge = document.getElementById('status-badge');
+            const resetContainer = document.getElementById('reset-container');
+
+            const elapsed = getCurrentElapsedMs();
+
+            if (activeState.isRunning) {
+                // Sedang berjalan
+                btnStartPause.className = "col-span-2 sm:col-span-1 py-3.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-zinc-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition";
+                textStartPause.textContent = "Jeda";
+                iconStartPause.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+
+                statusBadge.className = "inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-400";
+                statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+                statusText.textContent = "Sedang Berjalan";
+                resetContainer.classList.remove('hidden');
+            } else if (elapsed > 0) {
+                // Sedang dijeda
+                btnStartPause.className = "col-span-2 sm:col-span-1 py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition";
+                textStartPause.textContent = "Lanjutkan";
+                iconStartPause.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+
+                statusBadge.className = "inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-400";
+                statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
+                statusText.textContent = "Dijeda";
+                resetContainer.classList.remove('hidden');
+            } else {
+                // Belum mulai (00:00:00)
+                btnStartPause.className = "col-span-2 sm:col-span-1 py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition";
+                textStartPause.textContent = "Mulai Latihan";
+                iconStartPause.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+
+                statusBadge.className = "inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-800/90 border border-zinc-700/60 text-xs font-medium text-zinc-400";
+                statusDot.className = "w-2 h-2 rounded-full bg-zinc-500";
+                statusText.textContent = "Siap Latihan";
+                resetContainer.classList.add('hidden');
+            }
+        }
+
+        // Event listener saat layar HP menyala kembali / tab kembali dibuka
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                // Langsung sinkronkan ulang tampilan waktu berdasarkan Date.now()
+                updateTimerDisplay();
+                // Aktifkan kembali Wake Lock jika sebelumnya diaktifkan pengguna
+                if (isWakeLockDesired) {
+                    requestWakeLock();
+                }
+            }
+        });
+
+        window.addEventListener('focus', updateTimerDisplay);
+
+        // =========================================================================
+        // 4. FITUR SCREEN WAKE LOCK (OPSIONAL UNTUK MENJAGA LAYAR TETAP MENYALA)
+        // =========================================================================
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    updateWakeLockUI(true);
+                    wakeLockSentinel.addEventListener('release', () => {
+                        updateWakeLockUI(false);
+                    });
+                } catch (err) {
+                    console.warn('Wake Lock gagal diaktifkan:', err);
+                    updateWakeLockUI(false);
+                }
+            } else {
+                showToast("Browser ini tidak mendukung kunci layar menyala");
+            }
+        }
+
+        async function toggleWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                showToast("Fitur layar tetap menyala tidak didukung di browser ini");
+                return;
+            }
+
+            if (wakeLockSentinel !== null) {
+                isWakeLockDesired = false;
+                await wakeLockSentinel.release();
+                wakeLockSentinel = null;
+                updateWakeLockUI(false);
+                showToast("Mode layar otomatis aktif");
+            } else {
+                isWakeLockDesired = true;
+                await requestWakeLock();
+                if (wakeLockSentinel) {
+                    showToast("Layar akan tetap menyala selama latihan");
+                }
+            }
+        }
+
+        function updateWakeLockUI(isActive) {
+            const btn = document.getElementById('wakelock-btn');
+            const icon = document.getElementById('wakelock-icon');
+            const label = document.getElementById('wakelock-label');
+
+            if (isActive) {
+                btn.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs font-semibold text-emerald-400 transition";
+                icon.className = "w-3.5 h-3.5 text-emerald-400";
+                label.textContent = "Layar Menyala";
+            } else {
+                btn.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 text-xs font-medium text-zinc-300 transition";
+                icon.className = "w-3.5 h-3.5 text-zinc-400";
+                label.textContent = "Layar Auto";
+            }
+        }
+
+        // =========================================================================
+        // 5. PENGELOLA REPETISI GERAKAN
+        // =========================================================================
+        function renderExercises() {
+            const container = document.getElementById('exercise-list');
+            const totalBadge = document.getElementById('total-reps-badge');
+
+            const totalReps = activeState.exercises.reduce((sum, ex) => sum + ex.reps, 0);
+            totalBadge.textContent = `Total: ${totalReps} Rep`;
+
+            if (activeState.exercises.length === 0) {
+                container.innerHTML = `
+                    <div class="rounded-2xl border border-dashed border-zinc-800 p-6 text-center">
+                        <p class="text-sm text-zinc-400">Belum ada gerakan dipilih.</p>
+                        <p class="text-xs text-zinc-500 mt-1">Pilih tombol cepat di atas atau ketik nama gerakan baru.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = activeState.exercises.map(ex => `
+                <div class="rounded-2xl bg-zinc-900 border border-zinc-800/90 p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-white text-sm sm:text-base truncate">${escapeHTML(ex.name)}</h3>
+                        </div>
+                        <div class="flex items-baseline gap-1.5 mt-0.5">
+                            <span class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">${ex.reps}</span>
+                            <span class="text-xs text-zinc-400">repetisi</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Kontrol Repetisi Ramah Sentuhan -->
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <button onclick="updateRep('${ex.id}', -1)" aria-label="Kurangi 1" class="w-10 h-11 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-zinc-300 font-bold text-lg flex items-center justify-center border border-zinc-700/70 transition">
+                            −
+                        </button>
+                        <button onclick="updateRep('${ex.id}', 5)" aria-label="Tambah 5" class="px-2.5 h-11 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-90 text-emerald-400 font-bold text-xs sm:text-sm flex items-center justify-center border border-zinc-700/70 transition">
+                            +5
+                        </button>
+                        <button onclick="updateRep('${ex.id}', 1)" aria-label="Tambah 1" class="w-14 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-90 text-zinc-950 font-extrabold text-xl flex items-center justify-center shadow-md shadow-emerald-500/20 transition">
+                            +1
+                        </button>
+                        <button onclick="removeExercise('${ex.id}')" title="Hapus Gerakan" class="p-2 text-zinc-500 hover:text-rose-400 transition ml-0.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateRep(id, delta) {
+            const target = activeState.exercises.find(ex => ex.id === id);
+            if (!target) return;
+            target.reps = Math.max(0, target.reps + delta);
+            saveActiveState();
+            renderExercises();
+        }
+
+        function quickAddExercise(name) {
+            const exists = activeState.exercises.some(ex => ex.name.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                showToast(`${name} sudah ada di daftar`);
+                return;
+            }
+            activeState.exercises.push({
+                id: 'ex-' + Date.now() + Math.random().toString(36).substring(2, 6),
+                name: name,
+                reps: 0
+            });
+            saveActiveState();
+            renderExercises();
+            showToast(`${name} ditambahkan`);
+        }
+
+        function handleAddCustomExercise(event) {
+            event.preventDefault();
+            const input = document.getElementById('custom-exercise-input');
+            const name = input.value.trim();
+            if (!name) return;
+
+            quickAddExercise(name);
+            input.value = '';
+        }
+
+        function removeExercise(id) {
+            activeState.exercises = activeState.exercises.filter(ex => ex.id !== id);
+            saveActiveState();
+            renderExercises();
+        }
+
+        // =========================================================================
+        // 6. MENYELESAIKAN & MENYIMPAN SESI KE RIWAYAT HARIAN
+        // =========================================================================
+        function confirmFinishSession() {
+            const elapsedMs = getCurrentElapsedMs();
+            const completedExercises = activeState.exercises.filter(ex => ex.reps > 0);
+
+            if (elapsedMs < 1000 && completedExercises.length === 0) {
+                showToast("Mulai timer atau isi repetisi terlebih dahulu");
+                return;
+            }
+
+            const durationText = formatDurationReadable(elapsedMs);
+            const summaryLines = completedExercises.length > 0
+                ? completedExercises.map(ex => `• <strong>${escapeHTML(ex.name)}</strong>: ${ex.reps} repetisi`).join('<br>')
+                : '<span class="text-zinc-500 italic">Tidak ada repetisi yang dicatat</span>';
+
+            openCustomModal({
+                title: "Selesaikan & Simpan Latihan?",
+                message: "Catatan latihan ini akan disimpan ke menu Riwayat Latihan agar bisa Anda pantau di hari-hari berikutnya.",
+                summaryHTML: `
+                    <div class="text-emerald-400 font-bold mb-1">Durasi: ${durationText}</div>
+                    <div>${summaryLines}</div>
+                `,
+                confirmText: "Simpan Catatan",
+                onConfirm: () => {
+                    saveWorkoutToHistory(elapsedMs, completedExercises);
+                }
+            });
+        }
+
+        function saveWorkoutToHistory(elapsedMs, completedExercises) {
+            const now = new Date();
+            // Format tanggal lokal YYYY-MM-DD agar pengelompokan hari selalu akurat sesuai zona waktu HP
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const localDateKey = `${year}-${month}-${day}`;
+
+            const newRecord = {
+                id: 'log-' + Date.now(),
+                dateKey: localDateKey,
+                timestamp: now.toISOString(),
+                durationMs: elapsedMs,
+                exercises: completedExercises.map(ex => ({
+                    name: ex.name,
+                    reps: ex.reps
+                }))
+            };
+
+            workoutHistory.unshift(newRecord);
+            saveHistoryState();
+
+            // Reset timer tetapi pertahankan nama-nama gerakan dengan repetisi kembali ke 0
+            activeState.isRunning = false;
+            activeState.startTime = null;
+            activeState.accumulatedMs = 0;
+            activeState.exercises = activeState.exercises.map(ex => ({ ...ex, reps: 0 }));
+
+            stopTimerLoop();
+            saveActiveState();
+            updateTimerControlsUI();
+            renderExercises();
+            renderHistory();
+
+            showToast("Catatan latihan berhasil disimpan!");
+            switchTab('history');
+        }
+
+        function confirmResetSession() {
+            openCustomModal({
+                title: "Reset Sesi Aktif?",
+                message: "Waktu timer akan kembali ke 00:00:00 dan seluruh hitungan repetisi saat ini akan diulang dari 0.",
+                confirmText: "Ya, Reset",
+                isDanger: true,
+                onConfirm: () => {
+                    activeState.isRunning = false;
+                    activeState.startTime = null;
+                    activeState.accumulatedMs = 0;
+                    activeState.exercises = activeState.exercises.map(ex => ({ ...ex, reps: 0 }));
+                    stopTimerLoop();
+                    saveActiveState();
+                    updateTimerControlsUI();
+                    renderExercises();
+                    showToast("Sesi latihan direset");
+                }
+            });
+        }
+
+        // =========================================================================
+        // 7. TAMPILAN RIWAYAT LATIHAN & CATATAN HARI SEBELUMNYA
+        // =========================================================================
+        function getFriendlyDateLabel(dateKey) {
+            const now = new Date();
+            const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            const yesterday = new Date(now);
+            yesterday.setDate(now.getDate() - 1);
+            const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+            if (dateKey === todayKey) return "Hari Ini";
+            if (dateKey === yesterdayKey) return "Kemarin";
+
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return dateObj.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function renderHistory() {
+            const historyListEl = document.getElementById('history-list');
+            const countLabelEl = document.getElementById('history-count-label');
+            const totalSessionsEl = document.getElementById('stat-total-sessions');
+            const totalDurationEl = document.getElementById('stat-total-duration');
+            const summaryPillsEl = document.getElementById('exercise-summary-pills');
+
+            countLabelEl.textContent = `${workoutHistory.length} catatan`;
+            totalSessionsEl.textContent = workoutHistory.length;
+
+            // Hitung total durasi & total repetisi per jenis gerakan dari semua hari
+            let totalAllDurationMs = 0;
+            const exerciseTotals = {};
+
+            workoutHistory.forEach(item => {
+                totalAllDurationMs += item.durationMs || 0;
+                (item.exercises || []).forEach(ex => {
+                    const key = ex.name.trim();
+                    exerciseTotals[key] = (exerciseTotals[key] || 0) + ex.reps;
+                });
+            });
+
+            totalDurationEl.textContent = totalAllDurationMs > 0 ? formatDurationReadable(totalAllDurationMs) : "0m";
+
+            const summaryEntries = Object.entries(exerciseTotals);
+            if (summaryEntries.length > 0) {
+                summaryPillsEl.innerHTML = summaryEntries.map(([name, total]) => `
+                    <div class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center gap-2">
+                        <span class="text-xs text-zinc-300 font-medium">${escapeHTML(name)}</span>
+                        <span class="text-xs font-extrabold text-emerald-400 tabular-nums">${total}</span>
+                    </div>
+                `).join('');
+            } else {
+                summaryPillsEl.innerHTML = `<span class="text-xs text-zinc-500 italic">Belum ada data latihan tersimpan.</span>`;
+            }
+
+            if (workoutHistory.length === 0) {
+                historyListEl.innerHTML = `
+                    <div class="rounded-3xl bg-zinc-900/50 border border-dashed border-zinc-800 p-8 text-center space-y-2">
+                        <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-zinc-500">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-zinc-300">Belum Ada Riwayat Latihan</p>
+                        <p class="text-xs text-zinc-500 max-w-xs mx-auto">Selesaikan sesi latihan Anda dan tekan "Selesai & Simpan" untuk melihat catatan repetisi harian di sini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Kelompokkan riwayat berdasarkan tanggal (dateKey)
+            const groupedByDate = {};
+            workoutHistory.forEach(item => {
+                const key = item.dateKey || item.timestamp.slice(0, 10);
+                if (!groupedByDate[key]) groupedByDate[key] = [];
+                groupedByDate[key].push(item);
+            });
+
+            // Urutkan tanggal dari terbaru ke terlama
+            const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
+
+            historyListEl.innerHTML = sortedDates.map(dateKey => {
+                const items = groupedByDate[dateKey];
+                const friendlyDate = getFriendlyDateLabel(dateKey);
+
+                // Hitung total repetisi harian untuk tanggal tersebut
+                const dailyExerciseMap = {};
+                let dailyDurationMs = 0;
+                items.forEach(it => {
+                    dailyDurationMs += it.durationMs || 0;
+                    (it.exercises || []).forEach(ex => {
+                        dailyExerciseMap[ex.name] = (dailyExerciseMap[ex.name] || 0) + ex.reps;
+                    });
+                });
+
+                const dailySummaryText = Object.entries(dailyExerciseMap)
+                    .map(([n, r]) => `${escapeHTML(n)}: ${r}`)
+                    .join(' • ');
+
+                const cardsHTML = items.map(item => {
+                    const timeObj = new Date(item.timestamp);
+                    const timeStr = timeObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    const durationStr = formatDurationReadable(item.durationMs || 0);
+
+                    const exercisesBadges = (item.exercises && item.exercises.length > 0)
+                        ? item.exercises.map(ex => `
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-zinc-200">
+                                <span>${escapeHTML(ex.name)}:</span>
+                                <strong class="text-emerald-400 font-bold tabular-nums">${ex.reps}</strong>
+                            </span>
+                        `).join('')
+                        : `<span class="text-xs text-zinc-500 italic">Hanya pencatatan waktu</span>`;
+
+                    return `
+                        <div class="rounded-2xl bg-zinc-900 border border-zinc-800/90 p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold tabular-nums">
+                                        Durasi: ${durationStr}
+                                    </span>
+                                    <span class="text-xs text-zinc-500">Pukul ${timeStr}</span>
+                                </div>
+                                <button onclick="confirmDeleteHistory('${item.id}')" title="Hapus catatan ini" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${exercisesBadges}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="space-y-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+                            <h4 class="text-sm font-bold text-zinc-200">${friendlyDate}</h4>
+                            <p class="text-[11px] text-zinc-400">
+                                Total: <span class="text-emerald-400 font-semibold">${formatDurationReadable(dailyDurationMs)}</span>
+                                ${dailySummaryText ? ` | ${dailySummaryText}` : ''}
+                            </p>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${cardsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmDeleteHistory(id) {
+            openCustomModal({
+                title: "Hapus Catatan Latihan?",
+                message: "Catatan riwayat latihan ini akan dihapus secara permanen dari perangkat Anda.",
+                confirmText: "Hapus",
+                isDanger: true,
+                onConfirm: () => {
+                    workoutHistory = workoutHistory.filter(item => item.id !== id);
+                    saveHistoryState();
+                    renderHistory();
+                    showToast("Catatan dihapus");
+                }
+            });
+        }
+
+        function exportHistoryJSON() {
+            if (workoutHistory.length === 0) {
+                showToast("Belum ada data riwayat untuk dicadangkan");
+                return;
+            }
+            const dataStr = JSON.stringify(workoutHistory, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `fittrack-riwayat-${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("File cadangan JSON diunduh");
+        }
+
+        // =========================================================================
+        // 8. NAVIGASI TAB, MODAL, & UTILITAS UI
+        // =========================================================================
+        function switchTab(tabName) {
+            const tabWorkout = document.getElementById('tab-workout');
+            const tabHistory = document.getElementById('tab-history');
+            const navWorkout = document.getElementById('nav-workout');
+            const navHistory = document.getElementById('nav-history');
+
+            if (tabName === 'workout') {
+                tabWorkout.classList.remove('hidden');
+                tabHistory.classList.add('hidden');
+                navWorkout.className = "flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-emerald-500/15 text-emerald-400 font-semibold transition";
+                navHistory.className = "flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-zinc-400 hover:text-zinc-200 font-medium transition";
+            } else {
+                tabWorkout.classList.add('hidden');
+                tabHistory.classList.remove('hidden');
+                navHistory.className = "flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-emerald-500/15 text-emerald-400 font-semibold transition";
+                navWorkout.className = "flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-zinc-400 hover:text-zinc-200 font-medium transition";
+                renderHistory();
+            }
+        }
+
+        function openCustomModal({ title, message, summaryHTML = '', confirmText = 'Ya', isDanger = false, onConfirm }) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+
+            const summaryBox = document.getElementById('modal-summary-box');
+            if (summaryHTML) {
+                summaryBox.innerHTML = summaryHTML;
+                summaryBox.classList.remove('hidden');
+            } else {
+                summaryBox.classList.add('hidden');
+            }
+
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.textContent = confirmText;
+            confirmBtn.className = isDanger
+                ? "flex-1 py-3 px-4 rounded-2xl bg-rose-500 hover:bg-rose-400 text-sm font-bold text-white transition"
+                : "flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-sm font-bold text-zinc-950 transition";
+
+            confirmBtn.onclick = () => {
+                closeCustomModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCustomModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('install-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2400);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // =========================================================================
+        // 9. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            setupDynamicPWA();
+            loadState();
+            renderExercises();
+            renderHistory();
+            updateTimerControlsUI();
+
+            if (activeState.isRunning) {
+                startTimerLoop();
+            } else {
+                updateTimerDisplay();
+            }
+        });
+    </script>
+</body>
+</html>

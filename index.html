@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FitTrack ID" />
-  <title>FitTrack ID — Timer & Repetisi Olahraga</title>
+  <title>FitTrack ID — Timer &amp; Repetisi Olahraga</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -17,7 +17,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #10b981;
-      --accent-dark: #059669;
       --warning: #f59e0b;
       --danger: #ef4444;
       --info: #38bdf8;
@@ -110,6 +109,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .timer-box {
@@ -159,6 +165,11 @@
       transform: scale(0.98);
     }
 
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -175,6 +186,12 @@
       background: rgba(239, 68, 68, 0.16);
       border-color: rgba(239, 68, 68, 0.5);
       color: #fecaca;
+    }
+
+    .btn-info {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
     }
 
     .btn-sm {
@@ -284,6 +301,22 @@
       color: var(--muted);
     }
 
+    .sync-banner {
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .sync-banner.error {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+    }
+
     .status-badge {
       display: inline-block;
       padding: 2px 8px;
@@ -359,7 +392,7 @@
     <header>
       <div class="brand">
         <h1>FitTrack ID</h1>
-        <p>Waktu olahraga (akurat saat layar mati) &amp; repetisi harian</p>
+        <p>Waktu olahraga (akurat saat layar mati) &amp; sinkron Google Sheets</p>
       </div>
       <span id="sheetStatusBadge" class="status-badge badge-warn">Sheets: Belum Diatur</span>
     </header>
@@ -421,23 +454,27 @@
           <button id="saveUrlBtn" class="btn btn-primary" type="button">Simpan URL</button>
         </div>
         <div class="helper-text">
-          Setiap kali Anda menekan <strong>Selesai &amp; Simpan</strong>, data akan disimpan ke memori HP sekaligus dikirim ke Google Sheets.
+          Riwayat latihan akan ditarik otomatis dari Google Sheets sehingga tampil di semua HP yang memakai URL yang sama.
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
           <span>Catatan Latihan Tersimpan</span>
-          <button id="clearHistoryBtn" class="btn btn-sm btn-danger" type="button">Hapus Riwayat</button>
+          <div class="title-actions">
+            <button id="refreshSheetsBtn" class="btn btn-sm btn-info" type="button">Tarik dari Sheets</button>
+            <button id="clearHistoryBtn" class="btn btn-sm btn-danger" type="button">Hapus Lokal</button>
+          </div>
         </div>
+        <div id="syncBanner" class="sync-banner hidden"></div>
         <div id="historyContainer"></div>
       </div>
     </section>
   </div>
 
   <script>
-    // Opsional: isi URL default di bawah jika ingin langsung tertanam di kode
-    const DEFAULT_SHEET_URL = "";
+    // Tempel URL Web App (/exec) di sini jika ingin otomatis aktif di semua HP tanpa ketik ulang:
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbw75gZEiR1F1Sc2tTQVunQiPd19UC-WBQ0Jzu3FzNCISAjyfWv4SNzQe3TVazWxgZY/exec";
 
     const STORAGE_KEYS = {
       TIMER: "fittrack_id_timer_v1",
@@ -458,6 +495,7 @@
     let historyList = loadHistory();
     let sheetUrl = loadSheetUrl();
     let wakeLockSentinel = null;
+    let isFetchingSheets = false;
 
     // Elemen DOM
     const tabWorkoutBtn = document.getElementById("tabWorkoutBtn");
@@ -482,6 +520,8 @@
 
     const sheetUrlInput = document.getElementById("sheetUrlInput");
     const saveUrlBtn = document.getElementById("saveUrlBtn");
+    const refreshSheetsBtn = document.getElementById("refreshSheetsBtn");
+    const syncBanner = document.getElementById("syncBanner");
     const historyContainer = document.getElementById("historyContainer");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
@@ -539,6 +579,16 @@
     function loadSheetUrl() {
       const saved = localStorage.getItem(STORAGE_KEYS.SHEET_URL);
       return (saved && saved.trim()) || DEFAULT_SHEET_URL.trim();
+    }
+
+    function showBanner(message, isError = false) {
+      if (!message) {
+        syncBanner.classList.add("hidden");
+        return;
+      }
+      syncBanner.textContent = message;
+      syncBanner.classList.toggle("error", isError);
+      syncBanner.classList.remove("hidden");
     }
 
     function updateSheetBadge() {
@@ -678,6 +728,18 @@
       return `${y}-${m}-${d}`;
     }
 
+    function normalizeDateKey(rawDate) {
+      const str = String(rawDate || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+      }
+      return str || getDateKey(new Date());
+    }
+
     function formatDateLabel(dateKey) {
       const todayKey = getDateKey(new Date());
       const yesterday = new Date();
@@ -687,6 +749,88 @@
       if (dateKey === todayKey) return `Hari Ini (${dateKey})`;
       if (dateKey === yesterdayKey) return `Kemarin (${dateKey})`;
       return dateKey;
+    }
+
+    function buildFingerprint(item) {
+      const d = normalizeDateKey(item.dateKey);
+      const t = String(item.timeLabel || "").replace(/\./g, ":").trim();
+      const dur = String(item.durationText || "").trim();
+      const reps = Number(item.totalReps) || 0;
+      const brk = String(item.breakdownText || "").trim();
+      return `${d}|${t}|${dur}|${reps}|${brk}`;
+    }
+
+    // Menarik data riwayat dari Google Sheets (doGet) dan menggabungkannya tanpa duplikat
+    async function fetchHistoryFromSheets(silent = false) {
+      const targetUrl = (sheetUrl || "").trim();
+      if (!targetUrl || !targetUrl.startsWith("https://")) {
+        if (!silent) {
+          showBanner("Masukkan dan simpan URL Web App Google Apps Script (/exec) terlebih dahulu.", true);
+        }
+        return;
+      }
+
+      if (isFetchingSheets) return;
+      isFetchingSheets = true;
+      refreshSheetsBtn.disabled = true;
+      if (!silent) showBanner("Mengambil riwayat latihan dari Google Sheets...");
+
+      try {
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        const response = await fetch(`${targetUrl}${sep}t=${Date.now()}`, {
+          method: "GET",
+          redirect: "follow"
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (data && data.status === "success" && Array.isArray(data.rows)) {
+          const remoteRows = data.rows.map((r, i) => ({
+            id: r.id || `sheet_${Date.now()}_${i}`,
+            dateKey: normalizeDateKey(r.dateKey),
+            timeLabel: String(r.timeLabel || "00:00:00").replace(/\./g, ":"),
+            durationText: String(r.durationText || "00:00:00"),
+            totalReps: Number(r.totalReps) || 0,
+            breakdownText: String(r.breakdownText || "-"),
+            synced: true
+          }));
+
+          const remoteFingerprints = new Set(remoteRows.map(buildFingerprint));
+          // Pertahankan catatan lokal yang belum tersinkron ke Sheets
+          const unsyncedLocal = historyList.filter(
+            item => !item.synced && !remoteFingerprints.has(buildFingerprint(item))
+          );
+
+          const seen = new Set();
+          const merged = [];
+          [...unsyncedLocal, ...remoteRows].forEach(item => {
+            const fp = buildFingerprint(item);
+            if (!seen.has(fp)) {
+              seen.add(fp);
+              merged.push(item);
+            }
+          });
+
+          historyList = merged;
+          saveHistory();
+          showBanner(`Tersinkron dengan Google Sheets (${remoteRows.length} catatan dimuat).`);
+        } else {
+          throw new Error((data && data.message) || "Format respons tidak sesuai.");
+        }
+      } catch (err) {
+        if (!silent) {
+          showBanner(
+            "Gagal menarik data dari Google Sheets. Pastikan skrip Apps Script sudah memiliki fungsi doGet dan di-deploy dengan versi terbaru (akses: Anyone).",
+            true
+          );
+        }
+      } finally {
+        isFetchingSheets = false;
+        refreshSheetsBtn.disabled = false;
+      }
     }
 
     async function sendSessionToSheets(sessionId) {
@@ -714,6 +858,7 @@
         });
         historyList[idx].synced = true;
         saveHistory();
+        setTimeout(() => fetchHistoryFromSheets(true), 1500);
       } catch (err) {
         historyList[idx].synced = false;
         saveHistory();
@@ -731,6 +876,10 @@
       }
 
       const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+
       const breakdownText = activeExercises.length > 0
         ? activeExercises.map(ex => `${ex.name}: ${ex.reps}`).join(", ")
         : "Tanpa repetisi";
@@ -738,7 +887,7 @@
       const session = {
         id: "sess_" + Date.now().toString(36),
         dateKey: getDateKey(now),
-        timeLabel: now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        timeLabel: `${hh}:${mm}:${ss}`,
         durationText: formatDuration(elapsedMs),
         totalReps,
         breakdownText,
@@ -765,8 +914,9 @@
 
       const grouped = {};
       historyList.forEach(item => {
-        if (!grouped[item.dateKey]) grouped[item.dateKey] = [];
-        grouped[item.dateKey].push(item);
+        const key = normalizeDateKey(item.dateKey);
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(item);
       });
 
       Object.keys(grouped).sort((a, b) => b.localeCompare(a)).forEach(dateKey => {
@@ -790,7 +940,7 @@
 
           const syncSpan = document.createElement("span");
           syncSpan.className = `status-badge ${item.synced ? "badge-ok" : "badge-warn"}`;
-          syncSpan.textContent = item.synced ? "Terkirim ke Sheets" : "Lokal / Belum Sinkron";
+          syncSpan.textContent = item.synced ? "Tersinkron Sheets" : "Lokal / Belum Sinkron";
 
           topEl.append(timeSpan, syncSpan);
 
@@ -847,6 +997,9 @@
       if (!isWorkout) {
         sheetUrlInput.value = sheetUrl;
         renderHistory();
+        if (sheetUrl && sheetUrl.startsWith("https://")) {
+          fetchHistoryFromSheets(false);
+        }
       }
     }
 
@@ -882,14 +1035,21 @@
       localStorage.setItem(STORAGE_KEYS.SHEET_URL, val);
       updateSheetBadge();
       renderHistory();
-      alert(val ? "URL Google Sheets berhasil disimpan." : "URL Google Sheets dikosongkan.");
+      if (val && val.startsWith("https://")) {
+        fetchHistoryFromSheets(false);
+      } else {
+        showBanner("");
+      }
     });
+
+    refreshSheetsBtn.addEventListener("click", () => fetchHistoryFromSheets(false));
 
     clearHistoryBtn.addEventListener("click", () => {
       if (!historyList.length) return;
-      if (confirm("Hapus seluruh riwayat latihan di perangkat ini?")) {
+      if (confirm("Hapus cache riwayat lokal di HP ini? (Data di Google Sheets tetap aman dan dapat ditarik ulang)")) {
         historyList = [];
         saveHistory();
+        showBanner("");
       }
     });
 
@@ -908,6 +1068,10 @@
     renderHistory();
     updateTimerUI();
     setInterval(updateTimerUI, 500);
+
+    if (sheetUrl && sheetUrl.startsWith("https://")) {
+      fetchHistoryFromSheets(true);
+    }
   </script>
 </body>
 </html>

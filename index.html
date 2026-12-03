@@ -271,8 +271,7 @@
       margin-top: 12px;
     }
 
-    input[type="text"],
-    input[type="url"] {
+    input[type="text"] {
       flex: 1;
       width: 100%;
       background: var(--bg);
@@ -286,19 +285,6 @@
 
     input:focus {
       border-color: var(--accent);
-    }
-
-    .field-label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .helper-text {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
     }
 
     .sync-banner {
@@ -455,14 +441,13 @@
   </div>
 
   <script>
-    // Tempel URL Web App (/exec) di sini jika ingin otomatis aktif di semua HP tanpa ketik ulang:
+    // Tempel URL Web App (/exec) di sini sebelum Commit changes di GitHub:
     const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbw75gZEiR1F1Sc2tTQVunQiPd19UC-WBQ0Jzu3FzNCISAjyfWv4SNzQe3TVazWxgZY/exec";
 
     const STORAGE_KEYS = {
       TIMER: "fittrack_id_timer_v1",
       EXERCISES: "fittrack_id_exercises_v1",
-      HISTORY: "fittrack_id_history_v1",
-      SHEET_URL: "fittrack_id_sheet_url_v1"
+      HISTORY: "fittrack_id_history_v1"
     };
 
     const DEFAULT_EXERCISES = [
@@ -475,7 +460,7 @@
     let timerState = loadTimerState();
     let exercises = loadExercises();
     let historyList = loadHistory();
-    let sheetUrl = loadSheetUrl();
+    const sheetUrl = DEFAULT_SHEET_URL.trim();
     let wakeLockSentinel = null;
     let isFetchingSheets = false;
 
@@ -500,8 +485,6 @@
     const newExerciseInput = document.getElementById("newExerciseInput");
     const addExerciseBtn = document.getElementById("addExerciseBtn");
 
-    const sheetUrlInput = document.getElementById("sheetUrlInput");
-    const saveUrlBtn = document.getElementById("saveUrlBtn");
     const refreshSheetsBtn = document.getElementById("refreshSheetsBtn");
     const syncBanner = document.getElementById("syncBanner");
     const historyContainer = document.getElementById("historyContainer");
@@ -556,11 +539,6 @@
     function saveHistory() {
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
       renderHistory();
-    }
-
-    function loadSheetUrl() {
-      const saved = localStorage.getItem(STORAGE_KEYS.SHEET_URL);
-      return (saved && saved.trim()) || DEFAULT_SHEET_URL.trim();
     }
 
     function showBanner(message, isError = false) {
@@ -742,12 +720,10 @@
       return `${d}|${t}|${dur}|${reps}|${brk}`;
     }
 
-    // Menarik data riwayat dari Google Sheets (doGet) dan menggabungkannya tanpa duplikat
     async function fetchHistoryFromSheets(silent = false) {
-      const targetUrl = (sheetUrl || "").trim();
-      if (!targetUrl || !targetUrl.startsWith("https://")) {
+      if (!sheetUrl || !sheetUrl.startsWith("https://")) {
         if (!silent) {
-          showBanner("Masukkan dan simpan URL Web App Google Apps Script (/exec) terlebih dahulu.", true);
+          showBanner("URL DEFAULT_SHEET_URL belum diisi pada kode index.html.", true);
         }
         return;
       }
@@ -758,8 +734,8 @@
       if (!silent) showBanner("Mengambil riwayat latihan dari Google Sheets...");
 
       try {
-        const sep = targetUrl.includes("?") ? "&" : "?";
-        const response = await fetch(`${targetUrl}${sep}t=${Date.now()}`, {
+        const sep = sheetUrl.includes("?") ? "&" : "?";
+        const response = await fetch(`${sheetUrl}${sep}t=${Date.now()}`, {
           method: "GET",
           redirect: "follow"
         });
@@ -781,7 +757,6 @@
           }));
 
           const remoteFingerprints = new Set(remoteRows.map(buildFingerprint));
-          // Pertahankan catatan lokal yang belum tersinkron ke Sheets
           const unsyncedLocal = historyList.filter(
             item => !item.synced && !remoteFingerprints.has(buildFingerprint(item))
           );
@@ -816,8 +791,7 @@
     }
 
     async function sendSessionToSheets(sessionId) {
-      const targetUrl = (sheetUrl || "").trim();
-      if (!targetUrl || !targetUrl.startsWith("https://")) return;
+      if (!sheetUrl || !sheetUrl.startsWith("https://")) return;
 
       const idx = historyList.findIndex(item => item.id === sessionId);
       if (idx === -1) return;
@@ -832,7 +806,7 @@
       };
 
       try {
-        await fetch(targetUrl, {
+        await fetch(sheetUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -977,7 +951,6 @@
       tabWorkoutBtn.classList.toggle("active", isWorkout);
       tabHistoryBtn.classList.toggle("active", !isWorkout);
       if (!isWorkout) {
-        sheetUrlInput.value = sheetUrl;
         renderHistory();
         if (sheetUrl && sheetUrl.startsWith("https://")) {
           fetchHistoryFromSheets(false);
@@ -1008,19 +981,6 @@
         requestWakeLock();
       } else {
         releaseWakeLock();
-      }
-    });
-
-    saveUrlBtn.addEventListener("click", () => {
-      const val = sheetUrlInput.value.trim();
-      sheetUrl = val;
-      localStorage.setItem(STORAGE_KEYS.SHEET_URL, val);
-      updateSheetBadge();
-      renderHistory();
-      if (val && val.startsWith("https://")) {
-        fetchHistoryFromSheets(false);
-      } else {
-        showBanner("");
       }
     });
 

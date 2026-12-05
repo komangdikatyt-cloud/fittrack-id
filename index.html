@@ -7,7 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FitTrack ID" />
-  <title>FitTrack ID — Timer &amp; Repetisi Olahraga</title>
+  <title>FitTrack ID — Timer, Repetisi &amp; Grafik</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -37,7 +38,7 @@
     }
 
     .container {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -65,8 +66,8 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
       background: var(--surface);
       padding: 6px;
       border-radius: 14px;
@@ -78,9 +79,9 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 10px 12px;
+      padding: 10px 8px;
       border-radius: 10px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -116,6 +117,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .timer-box {
@@ -221,41 +223,68 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       background: var(--bg);
       border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px 12px;
+    }
+
+    .exercise-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .del-ex-btn {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .exercise-name {
       font-weight: 600;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .exercise-reps {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
-      min-width: 44px;
+      min-width: 38px;
       text-align: center;
     }
 
     .rep-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
     .rep-btn {
-      min-width: 40px;
-      height: 40px;
-      border-radius: 10px;
+      min-width: 36px;
+      height: 36px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
     }
 
@@ -271,20 +300,81 @@
       margin-top: 12px;
     }
 
-    input[type="text"] {
-      flex: 1;
-      width: 100%;
+    input[type="text"],
+    select {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 11px;
       font-size: 0.9rem;
       outline: none;
     }
 
-    input:focus {
+    input[type="text"] {
+      flex: 1;
+      width: 100%;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
       border-color: var(--accent);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .filter-group select {
+      width: 100%;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .summary-box {
+      background: var(--bg);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 11px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .summary-val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px;
     }
 
     .sync-banner {
@@ -378,14 +468,15 @@
     <header>
       <div class="brand">
         <h1>FitTrack ID</h1>
-        <p>Waktu olahraga (akurat saat layar mati) &amp; sinkron Google Sheets</p>
+        <p>Timer olahraga, repetisi &amp; grafik pencapaian</p>
       </div>
       <span id="sheetStatusBadge" class="status-badge badge-warn">Sheets: Belum Diatur</span>
     </header>
 
     <div class="tabs">
-      <button id="tabWorkoutBtn" class="tab-btn active" type="button">Latihan Aktif</button>
-      <button id="tabHistoryBtn" class="tab-btn" type="button">Riwayat &amp; Sheets</button>
+      <button id="tabWorkoutBtn" class="tab-btn active" type="button">Latihan</button>
+      <button id="tabChartBtn" class="tab-btn" type="button">Grafik</button>
+      <button id="tabHistoryBtn" class="tab-btn" type="button">Riwayat</button>
     </div>
 
     <!-- TAB 1: LATIHAN AKTIF -->
@@ -412,19 +503,67 @@
 
       <div class="card">
         <div class="card-title">
-          <span>Repetisi Gerakan</span>
-          <button id="resetRepsBtn" class="btn btn-sm btn-danger" type="button">Reset Reps</button>
+          <span>Repetisi &amp; Jenis Gerakan</span>
+          <div class="title-actions">
+            <button id="resetRepsBtn" class="btn btn-sm btn-warning" type="button">Reset Reps</button>
+            <button id="clearAllExercisesBtn" class="btn btn-sm btn-danger" type="button">Hapus Semua</button>
+          </div>
         </div>
         <div id="exerciseList" class="exercise-list"></div>
 
         <div class="add-row">
-          <input id="newExerciseInput" type="text" placeholder="Tambah gerakan baru (misal: Burpee, Dips)..." />
+          <input id="newExerciseInput" type="text" placeholder="Tambah jenis gerakan (misal: Burpee, Plank)..." />
           <button id="addExerciseBtn" class="btn btn-primary" type="button">Tambah</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: RIWAYAT & GOOGLE SHEETS -->
+    <!-- TAB 2: GRAFIK PENCAPAIAN -->
+    <section id="chartView" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Grafik Pencapaian Repetisi</span>
+          <button id="chartSyncBtn" class="btn btn-sm btn-info" type="button">Tarik dari Sheets</button>
+        </div>
+
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label for="periodSelect">Periode Waktu</label>
+            <select id="periodSelect">
+              <option value="daily">Harian (14 Hari Terakhir)</option>
+              <option value="monthly">Bulanan (12 Bulan Terakhir)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="exerciseFilterSelect">Jenis Gerakan</label>
+            <select id="exerciseFilterSelect">
+              <option value="__ALL__">Semua Gerakan (Total)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div class="summary-label">Total Periode</div>
+            <div id="sumTotalReps" class="summary-val">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">Rata-rata</div>
+            <div id="sumAvgReps" class="summary-val">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">Tertinggi</div>
+            <div id="sumPeakReps" class="summary-val">0</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="progressChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RIWAYAT -->
     <section id="historyView" class="hidden">
       <div class="card">
         <div class="card-title">
@@ -446,11 +585,11 @@
 
     const STORAGE_KEYS = {
       TIMER: "fittrack_id_timer_v1",
-      EXERCISES: "fittrack_id_exercises_v1",
+      EXERCISES: "fittrack_id_exercises_v2",
       HISTORY: "fittrack_id_history_v1"
     };
 
-    const DEFAULT_EXERCISES = [
+    const INITIAL_EXERCISES = [
       { id: "pushup", name: "Push-up", reps: 0 },
       { id: "pullup", name: "Pull-up", reps: 0 },
       { id: "squat", name: "Squat", reps: 0 },
@@ -463,11 +602,15 @@
     const sheetUrl = DEFAULT_SHEET_URL.trim();
     let wakeLockSentinel = null;
     let isFetchingSheets = false;
+    let chartInstance = null;
 
     // Elemen DOM
     const tabWorkoutBtn = document.getElementById("tabWorkoutBtn");
+    const tabChartBtn = document.getElementById("tabChartBtn");
     const tabHistoryBtn = document.getElementById("tabHistoryBtn");
+
     const workoutView = document.getElementById("workoutView");
+    const chartView = document.getElementById("chartView");
     const historyView = document.getElementById("historyView");
 
     const timerDisplay = document.getElementById("timerDisplay");
@@ -479,11 +622,19 @@
     const pauseBtn = document.getElementById("pauseBtn");
     const finishBtn = document.getElementById("finishBtn");
     const resetRepsBtn = document.getElementById("resetRepsBtn");
+    const clearAllExercisesBtn = document.getElementById("clearAllExercisesBtn");
     const wakeLockToggle = document.getElementById("wakeLockToggle");
 
     const exerciseListEl = document.getElementById("exerciseList");
     const newExerciseInput = document.getElementById("newExerciseInput");
     const addExerciseBtn = document.getElementById("addExerciseBtn");
+
+    const periodSelect = document.getElementById("periodSelect");
+    const exerciseFilterSelect = document.getElementById("exerciseFilterSelect");
+    const sumTotalReps = document.getElementById("sumTotalReps");
+    const sumAvgReps = document.getElementById("sumAvgReps");
+    const sumPeakReps = document.getElementById("sumPeakReps");
+    const chartSyncBtn = document.getElementById("chartSyncBtn");
 
     const refreshSheetsBtn = document.getElementById("refreshSheetsBtn");
     const syncBanner = document.getElementById("syncBanner");
@@ -512,12 +663,12 @@
     function loadExercises() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.EXERCISES);
-        if (raw) {
+        if (raw !== null) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       } catch (e) {}
-      return DEFAULT_EXERCISES.map(item => ({ ...item }));
+      return INITIAL_EXERCISES.map(item => ({ ...item }));
     }
 
     function saveExercises() {
@@ -539,6 +690,8 @@
     function saveHistory() {
       localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyList));
       renderHistory();
+      populateExerciseFilter();
+      updateChart();
     }
 
     function showBanner(message, isError = false) {
@@ -561,7 +714,6 @@
       }
     }
 
-    // Perhitungan waktu berbasis timestamp agar tetap akurat saat layar mati
     function getElapsedMs() {
       if (timerState.running && timerState.lastStartMs) {
         return timerState.accumulatedMs + Math.max(0, Date.now() - timerState.lastStartMs);
@@ -628,9 +780,31 @@
       saveExercises();
     }
 
+    function deleteExercise(id) {
+      const target = exercises.find(ex => ex.id === id);
+      if (!target) return;
+      if (confirm(`Hapus jenis gerakan "${target.name}" dari daftar?`)) {
+        exercises = exercises.filter(ex => ex.id !== id);
+        saveExercises();
+      }
+    }
+
+    function clearAllExercises() {
+      if (!exercises.length) return;
+      if (confirm("Hapus semua jenis gerakan dari daftar? Anda bisa menambah gerakan baru kapan saja.")) {
+        exercises = [];
+        saveExercises();
+      }
+    }
+
     function addCustomExercise() {
       const name = newExerciseInput.value.trim();
       if (!name) return;
+      const exists = exercises.some(ex => ex.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        alert("Jenis gerakan dengan nama tersebut sudah ada.");
+        return;
+      }
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString(36);
       exercises.push({ id, name, reps: 0 });
       newExerciseInput.value = "";
@@ -642,13 +816,31 @@
       totalRepsBadge.textContent = `Total: ${totalReps} reps`;
 
       exerciseListEl.innerHTML = "";
+      if (!exercises.length) {
+        exerciseListEl.innerHTML =
+          '<div class="empty-state">Belum ada jenis gerakan. Ketik nama gerakan di bawah lalu tekan Tambah.</div>';
+        return;
+      }
+
       exercises.forEach(ex => {
         const item = document.createElement("div");
         item.className = "exercise-item";
 
+        const leftEl = document.createElement("div");
+        leftEl.className = "exercise-left";
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-ex-btn";
+        delBtn.type = "button";
+        delBtn.title = `Hapus ${ex.name}`;
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => deleteExercise(ex.id));
+
         const nameEl = document.createElement("div");
         nameEl.className = "exercise-name";
         nameEl.textContent = ex.name;
+
+        leftEl.append(delBtn, nameEl);
 
         const rightEl = document.createElement("div");
         rightEl.className = "rep-controls";
@@ -676,7 +868,7 @@
         plus5Btn.addEventListener("click", () => changeReps(ex.id, 5));
 
         rightEl.append(minusBtn, repsEl, plus1Btn, plus5Btn);
-        item.append(nameEl, rightEl);
+        item.append(leftEl, rightEl);
         exerciseListEl.appendChild(item);
       });
     }
@@ -686,6 +878,11 @@
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
+    }
+
+    function getMonthKey(dateKey) {
+      const norm = normalizeDateKey(dateKey);
+      return norm.slice(0, 7);
     }
 
     function normalizeDateKey(rawDate) {
@@ -711,6 +908,178 @@
       return dateKey;
     }
 
+    // Parsing rincian seperti "Push-up: 20, Pull-up: 10" menjadi map { "Push-up": 20, "Pull-up": 10 }
+    function parseBreakdownMap(item) {
+      const map = {};
+      const text = String(item.breakdownText || "");
+      if (text && text !== "Tanpa repetisi" && text !== "-") {
+        text.split(",").forEach(part => {
+          const match = part.trim().match(/^(.+?):\s*(\d+)$/);
+          if (match) {
+            const name = match[1].trim();
+            const count = Number(match[2]) || 0;
+            map[name] = (map[name] || 0) + count;
+          }
+        });
+      }
+      if (!Object.keys(map).length && Number(item.totalReps) > 0) {
+        map["Tanpa Nama Gerakan"] = Number(item.totalReps);
+      }
+      return map;
+    }
+
+    function getRepsForExercise(item, selectedExercise) {
+      const map = parseBreakdownMap(item);
+      if (selectedExercise === "__ALL__") {
+        const parsedSum = Object.values(map).reduce((a, b) => a + b, 0);
+        return parsedSum > 0 ? parsedSum : Number(item.totalReps) || 0;
+      }
+      const targetLower = selectedExercise.toLowerCase();
+      let total = 0;
+      Object.entries(map).forEach(([k, v]) => {
+        if (k.toLowerCase() === targetLower) total += v;
+      });
+      return total;
+    }
+
+    function populateExerciseFilter() {
+      const prevValue = exerciseFilterSelect.value || "__ALL__";
+      const namesSet = new Set();
+
+      exercises.forEach(ex => {
+        if (ex.name && ex.name.trim()) namesSet.add(ex.name.trim());
+      });
+
+      historyList.forEach(item => {
+        const map = parseBreakdownMap(item);
+        Object.keys(map).forEach(name => namesSet.add(name));
+      });
+
+      const sortedNames = Array.from(namesSet).sort((a, b) => a.localeCompare(b, "id"));
+      exerciseFilterSelect.innerHTML = '<option value="__ALL__">Semua Gerakan (Total)</option>';
+
+      sortedNames.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        exerciseFilterSelect.appendChild(opt);
+      });
+
+      const exists = Array.from(exerciseFilterSelect.options).some(o => o.value === prevValue);
+      exerciseFilterSelect.value = exists ? prevValue : "__ALL__";
+    }
+
+    function buildChartSeries(period, selectedExercise) {
+      const labels = [];
+      const keys = [];
+      const bucketTotals = {};
+
+      if (period === "monthly") {
+        const now = new Date();
+        for (let i = 11; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const key = `${y}-${m}`;
+          keys.push(key);
+          labels.push(d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" }));
+          bucketTotals[key] = 0;
+        }
+        historyList.forEach(item => {
+          const mk = getMonthKey(item.dateKey);
+          if (Object.prototype.hasOwnProperty.call(bucketTotals, mk)) {
+            bucketTotals[mk] += getRepsForExercise(item, selectedExercise);
+          }
+        });
+      } else {
+        const now = new Date();
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+          const key = getDateKey(d);
+          keys.push(key);
+          labels.push(`${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`);
+          bucketTotals[key] = 0;
+        }
+        historyList.forEach(item => {
+          const dk = normalizeDateKey(item.dateKey);
+          if (Object.prototype.hasOwnProperty.call(bucketTotals, dk)) {
+            bucketTotals[dk] += getRepsForExercise(item, selectedExercise);
+          }
+        });
+      }
+
+      const values = keys.map(k => bucketTotals[k] || 0);
+      return { labels, values };
+    }
+
+    function updateChart() {
+      if (typeof Chart === "undefined") return;
+      const period = periodSelect.value || "daily";
+      const selectedEx = exerciseFilterSelect.value || "__ALL__";
+      const { labels, values } = buildChartSeries(period, selectedEx);
+
+      const total = values.reduce((a, b) => a + b, 0);
+      const avg = values.length ? Math.round((total / values.length) * 10) / 10 : 0;
+      const peak = values.length ? Math.max(...values) : 0;
+
+      sumTotalReps.textContent = String(total);
+      sumAvgReps.textContent = String(avg);
+      sumPeakReps.textContent = String(peak);
+
+      const labelText = selectedEx === "__ALL__" ? "Semua Gerakan" : selectedEx;
+      const canvas = document.getElementById("progressChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Repetisi (${labelText})`,
+              data: values,
+              backgroundColor: "rgba(16, 185, 129, 0.7)",
+              borderColor: "#10b981",
+              borderWidth: 1.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: "#e2e8f0",
+                font: { size: 12 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: "#94a3b8", font: { size: 11 } },
+              grid: { color: "rgba(148, 163, 184, 0.1)" }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: "#94a3b8",
+                precision: 0,
+                font: { size: 11 }
+              },
+              grid: { color: "rgba(148, 163, 184, 0.12)" }
+            }
+          }
+        }
+      });
+    }
+
     function buildFingerprint(item) {
       const d = normalizeDateKey(item.dateKey);
       const t = String(item.timeLabel || "").replace(/\./g, ":").trim();
@@ -731,6 +1100,7 @@
       if (isFetchingSheets) return;
       isFetchingSheets = true;
       refreshSheetsBtn.disabled = true;
+      chartSyncBtn.disabled = true;
       if (!silent) showBanner("Mengambil riwayat latihan dari Google Sheets...");
 
       try {
@@ -787,6 +1157,7 @@
       } finally {
         isFetchingSheets = false;
         refreshSheetsBtn.disabled = false;
+        chartSyncBtn.disabled = false;
       }
     }
 
@@ -945,12 +1316,18 @@
     }
 
     function switchTab(tabName) {
-      const isWorkout = tabName === "workout";
-      workoutView.classList.toggle("hidden", !isWorkout);
-      historyView.classList.toggle("hidden", isWorkout);
-      tabWorkoutBtn.classList.toggle("active", isWorkout);
-      tabHistoryBtn.classList.toggle("active", !isWorkout);
-      if (!isWorkout) {
+      workoutView.classList.toggle("hidden", tabName !== "workout");
+      chartView.classList.toggle("hidden", tabName !== "chart");
+      historyView.classList.toggle("hidden", tabName !== "history");
+
+      tabWorkoutBtn.classList.toggle("active", tabName === "workout");
+      tabChartBtn.classList.toggle("active", tabName === "chart");
+      tabHistoryBtn.classList.toggle("active", tabName === "history");
+
+      if (tabName === "chart") {
+        populateExerciseFilter();
+        updateChart();
+      } else if (tabName === "history") {
         renderHistory();
         if (sheetUrl && sheetUrl.startsWith("https://")) {
           fetchHistoryFromSheets(false);
@@ -960,6 +1337,7 @@
 
     // Event Listeners
     tabWorkoutBtn.addEventListener("click", () => switchTab("workout"));
+    tabChartBtn.addEventListener("click", () => switchTab("chart"));
     tabHistoryBtn.addEventListener("click", () => switchTab("history"));
 
     startBtn.addEventListener("click", startTimer);
@@ -971,10 +1349,16 @@
       saveExercises();
     });
 
+    clearAllExercisesBtn.addEventListener("click", clearAllExercises);
+
     addExerciseBtn.addEventListener("click", addCustomExercise);
     newExerciseInput.addEventListener("keydown", e => {
       if (e.key === "Enter") addCustomExercise();
     });
+
+    periodSelect.addEventListener("change", updateChart);
+    exerciseFilterSelect.addEventListener("change", updateChart);
+    chartSyncBtn.addEventListener("click", () => fetchHistoryFromSheets(false));
 
     wakeLockToggle.addEventListener("change", () => {
       if (wakeLockToggle.checked && timerState.running) {
@@ -1008,6 +1392,8 @@
     updateSheetBadge();
     renderExercises();
     renderHistory();
+    populateExerciseFilter();
+    updateChart();
     updateTimerUI();
     setInterval(updateTimerUI, 500);
 
